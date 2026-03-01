@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:#ffffff;
+  font-family:'Nunito',sans-serif;
+  color:#2c3442;
+}
+.app{
+  max-width:420px;
+  padding:12px;
+  margin:auto;
+}
+
+/* 카드 */
+.card{
+  background:#ffffff;
+  border:1px solid #e6eefc;
+  border-radius:16px;
+  padding:14px;
+  box-shadow:0 6px 18px rgba(140,180,240,.18);
+  margin-bottom:12px;
+}
+
+.title{
+  font-family:'DM Serif Display',serif;
+  font-size:17px;
+  color:#4a6fa8;
+  margin-bottom:8px;
+}
+
+/* upcoming */
+.up-item{
+  display:flex;
+  gap:10px;
+  padding:8px 0;
+  border-bottom:1px dashed #eef3ff;
+}
+.up-item:last-child{border-bottom:none}
+.up-dday{
+  font-family:'DM Serif Display',serif;
+  font-size:14px;
+  color:#6fa8ff;
+  width:42px;
+}
+.up-text{
+  font-size:13px;
+  font-weight:600;
+}
+
+/* all todos */
+.todo-row{
+  font-size:12px;
+  padding:6px 0;
+  border-bottom:1px dashed #f0f4ff;
+}
+.todo-row:last-child{border-bottom:none}
+.todo-date{
+  color:#8aa2c8;
+  font-weight:700;
+  margin-right:6px;
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- Upcoming Events -->
+  <div class="card">
+    <div class="title">Upcoming Events</div>
+    <div id="upcomingList"></div>
+  </div>
+
+  <!-- All Todos -->
+  <div class="card">
+    <div class="title">All Todos</div>
+    <div id="allTodoList"></div>
+  </div>
+
+</div>
+
+<script>
+const todos = JSON.parse(localStorage.getItem('todos') || '{}');
+const today = new Date();
+today.setHours(0,0,0,0);
+
+function diff(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return Math.round((d - today) / 86400000);
+}
+function dLabel(n){
+  if(n === 0) return 'D-DAY';
+  if(n > 0) return `D-${n}`;
+  return null;
+}
+
+function render(){
+  const upcoming = [];
+  const all = [];
+
+  Object.keys(todos).forEach(date => {
+    const d = diff(date);
+
+    // 날짜 지난 건 자동 제거 (표시만)
+    if(d < 0) return;
+
+    todos[date].forEach(t => {
+      all.push({ date, text: t.text });
+
+      if(d >= 0){
+        upcoming.push({
+          date,
+          text: t.text,
+          dday: d
+        });
+      }
+    });
+  });
+
+  // 날짜순 정렬
+  upcoming.sort((a,b) => a.dday - b.dday);
+  all.sort((a,b) => a.date.localeCompare(b.date));
+
+  renderUpcoming(upcoming);
+  renderAll(all);
+}
+
+function renderUpcoming(list){
+  const el = document.getElementById('upcomingList');
+  el.innerHTML = '';
+
+  if(list.length === 0){
+    el.innerHTML = `<div style="font-size:12px;color:#9aa5b5">예정된 일정 없음</div>`;
+    return;
+  }
+
+  list.forEach(item => {
+    el.innerHTML += `
+      <div class="up-item">
+        <div class="up-dday">${dLabel(item.dday)}</div>
+        <div class="up-text">${item.text}</div>
+      </div>
+    `;
+  });
+}
+
+function renderAll(list){
+  const el = document.getElementById('allTodoList');
+  el.innerHTML = '';
+
+  if(list.length === 0){
+    el.innerHTML = `<div style="font-size:12px;color:#9aa5b5">할 일 없음</div>`;
+    return;
+  }
+
+  list.forEach(item => {
+    el.innerHTML += `
+      <div class="todo-row">
+        <span class="todo-date">${item.date.slice(5)}</span>
+        ${item.text}
+      </div>
+    `;
+  });
+}
+
+render();
+</script>
+</body>
+</html>
